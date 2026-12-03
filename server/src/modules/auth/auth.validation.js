@@ -1,3 +1,4 @@
+
 const { ROLES } = require('../../constants');
 const { errorResponse } = require('../../utils/apiResponse');
 
@@ -25,21 +26,24 @@ const validateRegistration = (req, res, next) => {
     });
   }
 
-  // Security Hardening (M9): Disallow unauthorized public registration for administrator role
+  // Security: Administrator registration requires an environment-configured key.
   if (role === ROLES.ADMIN) {
     const adminKey = req.headers['x-admin-key'] || req.body?.adminKey;
-    const expectedKey = process.env.ADMIN_PROVISION_KEY || 'lifelink-secure-admin-key-2024';
+    const expectedKey = process.env.ADMIN_PROVISION_KEY;
 
-    if (!adminKey || adminKey !== expectedKey) {
+    if (!expectedKey || !adminKey || adminKey !== expectedKey) {
       return errorResponse(res, {
         statusCode: 403,
         code: 'FORBIDDEN_ROLE',
-        message: 'Public registration for administrator accounts is prohibited. Administrator accounts must be securely provisioned with an authorized provisioning key.'
+        message: 'Administrator registration is unavailable without a valid authorized provisioning key.'
       });
     }
   }
 
-  if ((role === ROLES.NGO || role === ROLES.HOSPITAL) && (!organization || organization.trim().length < 2)) {
+  if (
+    (role === ROLES.NGO || role === ROLES.HOSPITAL) &&
+    (!organization || typeof organization !== 'string' || organization.trim().length < 2)
+  ) {
     errors.push({
       field: 'organization',
       message: 'Organization name is required for NGO and Hospital registrations'
@@ -92,8 +96,14 @@ const validateProfileUpdate = (req, res, next) => {
   }
 
   if (location) {
-    if (location.coordinates && (!Array.isArray(location.coordinates) || location.coordinates.length !== 2)) {
-      errors.push({ field: 'location.coordinates', message: 'Location coordinates must be an array of [longitude, latitude]' });
+    if (
+      location.coordinates &&
+      (!Array.isArray(location.coordinates) || location.coordinates.length !== 2)
+    ) {
+      errors.push({
+        field: 'location.coordinates',
+        message: 'Location coordinates must be an array of [longitude, latitude]'
+      });
     }
   }
 

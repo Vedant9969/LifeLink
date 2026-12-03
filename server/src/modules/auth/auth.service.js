@@ -1,15 +1,22 @@
+
 const jwt = require('jsonwebtoken');
 const User = require('./user.model');
 const logger = require('../../config/logger');
 
 /**
- * Retrieve secure JWT secret with production verification
+ * Retrieve secure JWT secret
+ * JWT_SECRET must always be configured through environment variables.
  */
 const getJwtSecret = () => {
-  if (process.env.NODE_ENV === 'production' && !process.env.JWT_SECRET) {
-    throw new Error('FATAL SECURITY ERROR: JWT_SECRET environment variable must be set in production mode.');
+  const secret = process.env.JWT_SECRET;
+
+  if (!secret) {
+    throw new Error(
+      'FATAL SECURITY ERROR: JWT_SECRET environment variable must be configured.'
+    );
   }
-  return process.env.JWT_SECRET || 'lifelink_cloud_computing_super_secret_jwt_key_2024';
+
+  return secret;
 };
 
 /**

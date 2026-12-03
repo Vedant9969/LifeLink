@@ -1,3 +1,4 @@
+require('dotenv').config();
 const http = require('http');
 const mongoose = require('mongoose');
 const jwt = require('jsonwebtoken');
@@ -114,7 +115,7 @@ const runM9SecurityAndIntegrationTests = async () => {
     const protectedAdminRes = await makeRequest(TEST_PORT, {
       method: 'POST',
       path: '/api/v1/auth/register',
-      headers: { 'x-admin-key': 'lifelink-secure-admin-key-2024' },
+      headers: { 'x-admin-key': process.env.ADMIN_PROVISION_KEY },
       body: {
         name: 'Authorized Commander',
         email: 'admin.m9@lifelink.org',
@@ -273,7 +274,7 @@ const runM9SecurityAndIntegrationTests = async () => {
     // =============================================================
     // TEST 11: Expired JWT token is rejected with HTTP 401
     // =============================================================
-    const secret = process.env.JWT_SECRET || 'lifelink_cloud_computing_super_secret_jwt_key_2024';
+    const secret = process.env.JWT_SECRET;
     const expiredToken = jwt.sign(
       { id: victimId, email: 'victim.m9@lifelink.org', role: 'victim' },
       secret,

@@ -1,3 +1,4 @@
+require('dotenv').config();
 const http = require('http');
 const mongoose = require('mongoose');
 const { MongoMemoryServer } = require('mongodb-memory-server');
@@ -120,7 +121,7 @@ const runRealtimeTests = async () => {
     const adminRes = await makeRequest(TEST_PORT, {
       method: 'POST',
       path: '/api/v1/auth/register',
-      headers: { 'x-admin-key': 'lifelink-secure-admin-key-2024' },
+      headers: { 'x-admin-key': process.env.ADMIN_PROVISION_KEY },
       body: {
         name: 'System Admin',
         email: 'admin.m7@lifelink.org',

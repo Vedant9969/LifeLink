@@ -1,3 +1,4 @@
+
 const jwt = require('jsonwebtoken');
 const User = require('../modules/auth/user.model');
 const { errorResponse } = require('../utils/apiResponse');
@@ -21,17 +22,21 @@ const authenticate = async (req, res, next) => {
       });
     }
 
-    if (process.env.NODE_ENV === 'production' && !process.env.JWT_SECRET) {
-      throw new Error('FATAL SECURITY ERROR: JWT_SECRET environment variable must be set in production mode.');
-    }
+    // JWT secret must always come from environment variables
+    const secret = process.env.JWT_SECRET;
 
-    const secret = process.env.JWT_SECRET || 'lifelink_cloud_computing_super_secret_jwt_key_2024';
+    if (!secret) {
+      throw new Error(
+        'FATAL SECURITY ERROR: JWT_SECRET environment variable must be configured.'
+      );
+    }
 
     // Verify token
     const decoded = jwt.verify(token, secret);
 
-    // Fetch user from database to ensure account is still active and valid
+    // Fetch user from database
     const user = await User.findById(decoded.id).select('-password');
+
     if (!user) {
       return errorResponse(res, {
         statusCode: 401,
@@ -48,9 +53,9 @@ const authenticate = async (req, res, next) => {
       });
     }
 
-    // Attach authenticated user to request object
     req.user = user;
     next();
+
   } catch (error) {
     logger.debug(`Authentication failed: ${error.message}`);
 

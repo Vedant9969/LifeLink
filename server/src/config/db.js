@@ -1,3 +1,4 @@
+
 const mongoose = require('mongoose');
 const logger = require('./logger');
 
@@ -19,22 +20,28 @@ const connectDB = async () => {
     });
 
     mongoose.connection.on('disconnected', () => {
-      logger.warn('MongoDB disconnected. Retrying connection...');
+      logger.warn('MongoDB disconnected. Check database connectivity.');
     });
 
     return conn;
   } catch (error) {
-    logger.warn(`Could not connect to external MongoDB at ${uri}: ${error.message}`);
+    // Never log the MongoDB URI because it may contain credentials.
+    logger.warn(`Could not connect to MongoDB: ${error.message}`);
 
-    // In development mode, automatically spin up embedded In-Memory MongoDB so platform runs out-of-the-box
+    // In development mode, automatically start embedded In-Memory MongoDB.
     if (process.env.NODE_ENV !== 'production') {
       try {
         logger.info('Starting embedded In-Memory MongoDB for development session...');
+
         const { MongoMemoryServer } = require('mongodb-memory-server');
         memoryServer = await MongoMemoryServer.create();
+
         const memUri = memoryServer.getUri();
-        const conn = await mongoose.connect(memUri, { autoIndex: true });
-        logger.info(`Embedded In-Memory MongoDB connected successfully: ${memUri}`);
+        const conn = await mongoose.connect(memUri, {
+          autoIndex: true
+        });
+
+        logger.info('Embedded In-Memory MongoDB connected successfully.');
 
         mongoose.connection.on('error', (err) => {
           logger.error(`In-Memory MongoDB connection error: ${err.message}`);
@@ -46,13 +53,15 @@ const connectDB = async () => {
       }
     }
 
+    // Do not allow the application to continue without a database.
     logger.error(`Initial MongoDB connection failed: ${error.message}`);
-    logger.warn('LifeLink server is running, but database operations will fail until MongoDB is accessible.');
+    throw error;
   }
 };
 
 const disconnectDB = async () => {
   await mongoose.disconnect();
+
   if (memoryServer) {
     await memoryServer.stop();
     memoryServer = null;
@@ -66,6 +75,7 @@ const getDBStatus = () => {
     2: 'connecting',
     3: 'disconnecting'
   };
+
   return states[mongoose.connection.readyState] || 'unknown';
 };
 

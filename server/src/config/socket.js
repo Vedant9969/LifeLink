@@ -1,3 +1,4 @@
+
 const { Server } = require('socket.io');
 const jwt = require('jsonwebtoken');
 const User = require('../modules/auth/user.model');
@@ -34,7 +35,15 @@ const initSocket = (httpServer) => {
         return next();
       }
 
-      const secret = process.env.JWT_SECRET || 'lifelink_cloud_computing_super_secret_jwt_key_2024';
+      // JWT secret must always come from environment variables
+      const secret = process.env.JWT_SECRET;
+
+      if (!secret) {
+        throw new Error(
+          'FATAL SECURITY ERROR: JWT_SECRET environment variable must be configured.'
+        );
+      }
+
       const decoded = jwt.verify(token, secret);
 
       const user = await User.findById(decoded.id).select('-password');
@@ -83,21 +92,19 @@ const initSocket = (httpServer) => {
       }
     }
 
-    // Secure join_room event handler (verifies permissions before joining)
+    // Secure join_room event handler
     socket.on(SOCKET_EVENTS.JOIN_ROOM, (roomName) => {
       if (!socket.user) {
         socket.emit('error', { message: 'Authentication required to join specialized rooms' });
         return;
       }
 
-      // Block unauthorized clients from joining admin_room
       if (roomName === 'admin_room' && socket.user.role !== ROLES.ADMIN) {
         logger.warn(`Forbidden room join attempt: user ${socket.user._id} tried to join admin_room`);
         socket.emit('error', { message: 'Forbidden: Admin authorization required' });
         return;
       }
 
-      // Block unauthorized clients from joining coordinator_room
       if (
         roomName === 'coordinator_room' &&
         ![ROLES.ADMIN, ROLES.NGO, ROLES.HOSPITAL].includes(socket.user.role)
@@ -107,7 +114,6 @@ const initSocket = (httpServer) => {
         return;
       }
 
-      // Block client from impersonating another user's personal room
       if (roomName.startsWith('user_') && roomName !== `user_${socket.user._id}`) {
         logger.warn(`Forbidden room join attempt: user ${socket.user._id} tried to join ${roomName}`);
         socket.emit('error', { message: 'Forbidden: Cannot join another user private room' });
