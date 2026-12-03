@@ -1,0 +1,53 @@
+version: '3.8'
+
+services:
+  # LifeLink Real-Time Backend API & Socket.IO Service
+  backend:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: lifelink-backend
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    environment:
+      - NODE_ENV=production
+      - PORT=5000
+      - MONGODB_URI=mongodb://mongodb:27017/lifelink
+      - JWT_SECRET=lifelink_cloud_computing_super_secret_jwt_key_2024
+      - JWT_EXPIRES_IN=7d
+      - ADMIN_PROVISION_KEY=lifelink-secure-admin-key-2024
+      - CLIENT_URL=http://localhost:5173
+      - CORS_ORIGIN=http://localhost:5173,http://127.0.0.1:5173
+      - LOG_LEVEL=info
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    networks:
+      - lifelink-net
+
+  # Local MongoDB Service (Containerized alternative to MongoDB Atlas)
+  mongodb:
+    image: mongo:7.0
+    container_name: lifelink-mongodb
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - lifelink-net
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+volumes:
+  mongo_data:
+    driver: local
+
+networks:
+  lifelink-net:
+    driver: bridge
