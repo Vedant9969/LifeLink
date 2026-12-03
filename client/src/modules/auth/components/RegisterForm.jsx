@@ -1,6 +1,17 @@
+
 import React, { useState } from 'react';
 import { useAuth } from '../../../context/AuthContext';
-import { User, Mail, Lock, Phone, Building2, MapPin, AlertCircle, CheckCircle2, ShieldAlert } from 'lucide-react';
+import {
+  User,
+  Mail,
+  Lock,
+  Phone,
+  Building2,
+  MapPin,
+  AlertCircle,
+  CheckCircle2,
+  ShieldAlert
+} from 'lucide-react';
 
 const ROLE_OPTIONS = [
   { id: 'victim', label: 'Victim', badge: 'bg-rose-100 text-rose-700', desc: 'Require emergency assistance or SOS shelter' },
@@ -12,6 +23,7 @@ const ROLE_OPTIONS = [
 
 export default function RegisterForm({ onSuccess, onSwitchToLogin }) {
   const { register } = useAuth();
+
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -21,8 +33,10 @@ export default function RegisterForm({ onSuccess, onSwitchToLogin }) {
     organization: '',
     address: '',
     latitude: '',
-    longitude: ''
+    longitude: '',
+    adminKey: ''
   });
+
   const [loading, setLoading] = useState(false);
   const [detectingGps, setDetectingGps] = useState(false);
   const [error, setError] = useState(null);
@@ -32,7 +46,12 @@ export default function RegisterForm({ onSuccess, onSwitchToLogin }) {
   };
 
   const handleRoleSelect = (roleId) => {
-    setFormData({ ...formData, role: roleId });
+    setFormData((prev) => ({
+      ...prev,
+      role: roleId,
+      adminKey: roleId === 'admin' ? prev.adminKey : ''
+    }));
+    setError(null);
   };
 
   const handleGetLocation = () => {
@@ -40,7 +59,9 @@ export default function RegisterForm({ onSuccess, onSwitchToLogin }) {
       alert('Geolocation is not supported by your browser');
       return;
     }
+
     setDetectingGps(true);
+
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         setFormData((prev) => ({
@@ -61,7 +82,6 @@ export default function RegisterForm({ onSuccess, onSwitchToLogin }) {
     e.preventDefault();
     setError(null);
 
-    // Validation
     if (!formData.name || !formData.email || !formData.password) {
       setError('Name, email, and password are required.');
       return;
@@ -72,8 +92,16 @@ export default function RegisterForm({ onSuccess, onSwitchToLogin }) {
       return;
     }
 
-    if ((formData.role === 'ngo' || formData.role === 'hospital') && !formData.organization.trim()) {
+    if (
+      (formData.role === 'ngo' || formData.role === 'hospital') &&
+      !formData.organization.trim()
+    ) {
       setError(`Organization name is required for ${formData.role.toUpperCase()} registration.`);
+      return;
+    }
+
+    if (formData.role === 'admin' && !formData.adminKey.trim()) {
+      setError('Admin provisioning key is required.');
       return;
     }
 
@@ -95,7 +123,12 @@ export default function RegisterForm({ onSuccess, onSwitchToLogin }) {
     };
 
     setLoading(true);
-    const res = await register(payload);
+
+    const res = await register(
+      payload,
+      formData.role === 'admin' ? formData.adminKey.trim() : ''
+    );
+
     setLoading(false);
 
     if (res.success) {
@@ -108,8 +141,12 @@ export default function RegisterForm({ onSuccess, onSwitchToLogin }) {
   return (
     <div className="space-y-5">
       <div className="space-y-1 text-center">
-        <h3 className="text-xl font-black text-slate-900">Create LifeLink Account</h3>
-        <p className="text-xs text-slate-500">Join the cloud disaster relief network</p>
+        <h3 className="text-xl font-black text-slate-900">
+          Create LifeLink Account
+        </h3>
+        <p className="text-xs text-slate-500">
+          Join the cloud disaster relief network
+        </p>
       </div>
 
       {error && (
@@ -119,14 +156,16 @@ export default function RegisterForm({ onSuccess, onSwitchToLogin }) {
         </div>
       )}
 
-      {/* Role Selection Tabs */}
+      {/* Role Selection */}
       <div className="space-y-1.5">
         <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600">
           Select Your System Role
         </label>
+
         <div className="grid grid-cols-5 gap-1.5">
           {ROLE_OPTIONS.map((r) => {
             const isSelected = formData.role === r.id;
+
             return (
               <button
                 key={r.id}
@@ -143,18 +182,21 @@ export default function RegisterForm({ onSuccess, onSwitchToLogin }) {
             );
           })}
         </div>
+
         <p className="text-[11px] text-slate-500 italic">
           {ROLE_OPTIONS.find((r) => r.id === formData.role)?.desc}
         </p>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-3.5">
+
         {/* Name & Email */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">
               Full Name *
             </label>
+
             <div className="relative">
               <User className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
               <input
@@ -173,6 +215,7 @@ export default function RegisterForm({ onSuccess, onSwitchToLogin }) {
             <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">
               Email Address *
             </label>
+
             <div className="relative">
               <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
               <input
@@ -194,6 +237,7 @@ export default function RegisterForm({ onSuccess, onSwitchToLogin }) {
             <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">
               Password (min 6 chars) *
             </label>
+
             <div className="relative">
               <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
               <input
@@ -213,6 +257,7 @@ export default function RegisterForm({ onSuccess, onSwitchToLogin }) {
             <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">
               Phone Number
             </label>
+
             <div className="relative">
               <Phone className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
               <input
@@ -220,19 +265,22 @@ export default function RegisterForm({ onSuccess, onSwitchToLogin }) {
                 name="phone"
                 value={formData.phone}
                 onChange={handleChange}
-                placeholder="+1 555 019 2834"
+                placeholder="+91 9876543210"
                 className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:bg-white focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500"
               />
             </div>
           </div>
         </div>
 
-        {/* Conditional Organization input for NGO/Hospital */}
-        {(formData.role === 'ngo' || formData.role === 'hospital' || formData.role === 'admin') && (
+        {/* Organization */}
+        {(formData.role === 'ngo' ||
+          formData.role === 'hospital' ||
+          formData.role === 'admin') && (
           <div>
             <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">
-              Organization / Facility Name *
+              Organization / Facility Name
             </label>
+
             <div className="relative">
               <Building2 className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
               <input
@@ -240,20 +288,51 @@ export default function RegisterForm({ onSuccess, onSwitchToLogin }) {
                 name="organization"
                 value={formData.organization}
                 onChange={handleChange}
-                placeholder={formData.role === 'hospital' ? 'St. Jude Relief Hospital' : 'Red Cross Response Unit'}
+                placeholder={
+                  formData.role === 'hospital'
+                    ? 'St. Jude Relief Hospital'
+                    : 'Red Cross Response Unit'
+                }
                 className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:bg-white focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500"
               />
             </div>
           </div>
         )}
 
-        {/* Location & GPS Detection */}
+        {/* Admin Provisioning Key */}
+        {formData.role === 'admin' && (
+          <div className="p-3 bg-purple-50 border border-purple-200 rounded-xl space-y-2">
+            <label className="block text-[11px] font-bold uppercase tracking-wider text-purple-800">
+              <ShieldAlert className="w-4 h-4 inline mr-1" />
+              Admin Provisioning Key *
+            </label>
+
+            <input
+              type="password"
+              name="adminKey"
+              required
+              value={formData.adminKey}
+              onChange={handleChange}
+              placeholder="Enter authorized provisioning key"
+              autoComplete="off"
+              className="w-full px-3 py-2 bg-white border border-purple-200 rounded-xl text-xs focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500"
+            />
+
+            <p className="text-[10px] text-purple-700">
+              Required for authorized administrator registration.
+              This key is not saved in your browser.
+            </p>
+          </div>
+        )}
+
+        {/* Location & GPS */}
         <div className="space-y-1.5 p-3 bg-slate-50 rounded-xl border border-slate-200/80">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1">
               <MapPin className="w-3.5 h-3.5 text-rose-500" />
               Location & Coordinates (GeoJSON)
             </span>
+
             <button
               type="button"
               onClick={handleGetLocation}
@@ -283,6 +362,7 @@ export default function RegisterForm({ onSuccess, onSwitchToLogin }) {
               placeholder="Latitude"
               className="px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs"
             />
+
             <input
               type="number"
               step="any"
@@ -295,6 +375,7 @@ export default function RegisterForm({ onSuccess, onSwitchToLogin }) {
           </div>
         </div>
 
+        {/* Submit */}
         <button
           type="submit"
           disabled={loading}
